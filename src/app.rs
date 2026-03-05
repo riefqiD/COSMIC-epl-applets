@@ -15,6 +15,7 @@ use cosmic::{
     },
     task,
     theme,
+    iced_core::text::Wrapping,
     widget::{
         Column, Image, autosize, button, container, context_menu, divider,
         icon::{self},
@@ -36,8 +37,7 @@ const MAX_CONCURRENT_LOGO_DOWNLOADS: usize = 4;
 const MARQUEE_TICK: Duration = Duration::from_millis(220);
 const PANEL_MARQUEE_DISPLAY_WIDTH_CHARS: usize = 64;
 const PANEL_WIDTH: f32 = 840.0;
-const PANEL_PRIMARY_WIDTH: f32 = 420.0;
-const PANEL_MARQUEE_WIDTH: f32 = 392.0;
+const PANEL_PRIMARY_WIDTH: f32 = 350.0;
 const PANEL_PRIMARY_MAX_CHARS: usize = 72;
 const POPUP_WIDTH: f32 = 820.0;
 const POPUP_HEIGHT: f32 = 580.0;
@@ -492,16 +492,18 @@ impl cosmic::Application for EplApplet {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let primary = container(text::body(self.panel_primary_fixture_text.clone()))
+        let primary = container(
+            text::caption(self.panel_primary_fixture_text.clone()).wrapping(Wrapping::None),
+        )
             .width(Length::Fixed(PANEL_PRIMARY_WIDTH))
-            .padding([4, 8]);
+            .padding([2, 6]);
 
-        let marquee = container(text::body(self.panel_marquee_visible_text()))
-            .width(Length::Fixed(PANEL_MARQUEE_WIDTH))
-            .padding([4, 8]);
+        let marquee = container(text::caption(self.panel_marquee_visible_text()).wrapping(Wrapping::None))
+            .width(Length::Fill)
+            .padding([2, 2]);
 
-        let panel = row![primary, container(text::caption("•")).padding([4, 2]), marquee]
-        .spacing(4)
+        let panel = row![primary, marquee]
+        .spacing(0)
         .align_y(Alignment::Center);
 
         let button = button::custom(container(panel).width(Length::Fixed(PANEL_WIDTH)).padding([2, 4]))
