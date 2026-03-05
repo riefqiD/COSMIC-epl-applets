@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="EPL Applet">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a2f6b"/>
+      <stop offset="100%" stop-color="#1f6feb"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="34" fill="#ffffff"/>
+  <polygon points="64,42 72,58 90,60 77,72 80,90 64,81 48,90 51,72 38,60 56,58" fill="#0a2f6b"/>
+  <text x="64" y="113" text-anchor="middle" font-family="DejaVu Sans" font-weight="700" font-size="14" fill="#ffffff">EPL</text>
+</svg>

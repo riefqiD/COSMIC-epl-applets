@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=EPL Applet
+Comment=Premier League standings and fixtures for COSMIC
+Exec=cosmic-applet-epl
+Terminal=false
+Type=Application
+StartupNotify=true
+Icon=com.qay.CosmicEplApplet
+Categories=COSMIC;
+Keywords=COSMIC;Applet;EPL;Premier League;Football;
+NoDisplay=true
+X-CosmicApplet=true
+X-CosmicShrinkable=false
+X-CosmicHoverPopup=Auto
