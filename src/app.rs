@@ -13,9 +13,8 @@ use cosmic::{
         widget::{column, row},
         window,
     },
-    task,
-    theme,
     iced_core::text::Wrapping,
+    task, theme,
     widget::{
         Column, Image, autosize, button, container, context_menu, divider,
         icon::{self},
@@ -79,6 +78,7 @@ pub enum Message {
     ApiKeyContextPaste,
     ApiKeyShortcutPaste,
     ApiKeyPasted(Option<String>),
+    ToggleApiKeyVisibility,
     RefreshNow,
     DataLoaded(Result<LoadedData, ApiError>),
     LogoLoaded(String, Result<LogoHandle, crate::logo::LogoError>),
@@ -131,6 +131,7 @@ pub struct EplApplet {
     panel_marquee_index: usize,
     panel_marquee_display_width_chars: usize,
     api_key_focused: bool,
+    show_api_key: bool,
 
     logo_cache: LogoCache,
     inflight_logos: HashSet<String>,
@@ -167,6 +168,7 @@ impl Default for EplApplet {
             panel_marquee_index: 0,
             panel_marquee_display_width_chars: PANEL_MARQUEE_DISPLAY_WIDTH_CHARS,
             api_key_focused: false,
+            show_api_key: false,
             logo_cache: LogoCache::new(LOGO_CACHE_TTL),
             inflight_logos: HashSet::new(),
             pending_logos: VecDeque::new(),
@@ -250,6 +252,7 @@ impl cosmic::Application for EplApplet {
                     self.league_picker_open = false;
                     self.timezone_picker_open = false;
                     self.api_key_focused = false;
+                    self.show_api_key = false;
                     return destroy_popup(id);
                 }
 
@@ -292,6 +295,7 @@ impl cosmic::Application for EplApplet {
                     self.league_picker_open = false;
                     self.timezone_picker_open = false;
                     self.api_key_focused = false;
+                    self.show_api_key = false;
                 }
             }
             Message::Rectangle(update) => match update {
@@ -423,6 +427,9 @@ impl cosmic::Application for EplApplet {
                     }
                 }
             }
+            Message::ToggleApiKeyVisibility => {
+                self.show_api_key = !self.show_api_key;
+            }
             Message::RefreshNow => {
                 return self.load_data(true);
             }
@@ -475,9 +482,7 @@ impl cosmic::Application for EplApplet {
                 return self.start_logo_downloads();
             }
             Message::Surface(action) => {
-                return task::message(cosmic::Action::Cosmic(cosmic::app::Action::Surface(
-                    action,
-                )));
+                return task::message(cosmic::Action::Cosmic(cosmic::app::Action::Surface(action)));
             }
             Message::ConfigChanged(cfg) => {
                 if self.config != cfg {
@@ -495,20 +500,23 @@ impl cosmic::Application for EplApplet {
         let primary = container(
             text::caption(self.panel_primary_fixture_text.clone()).wrapping(Wrapping::None),
         )
-            .width(Length::Fixed(PANEL_PRIMARY_WIDTH))
-            .padding([2, 6]);
+        .width(Length::Fixed(PANEL_PRIMARY_WIDTH))
+        .padding([2, 6]);
 
-        let marquee = container(text::caption(self.panel_marquee_visible_text()).wrapping(Wrapping::None))
-            .width(Length::Fill)
-            .padding([2, 2]);
+        let marquee =
+            container(text::caption(self.panel_marquee_visible_text()).wrapping(Wrapping::None))
+                .width(Length::Fill)
+                .padding([2, 2]);
 
-        let panel = row![primary, marquee]
-        .spacing(0)
-        .align_y(Alignment::Center);
+        let panel = row![primary, marquee].spacing(0).align_y(Alignment::Center);
 
-        let button = button::custom(container(panel).width(Length::Fixed(PANEL_WIDTH)).padding([2, 4]))
-            .on_press_down(Message::TogglePopup)
-            .class(theme::Button::AppletIcon);
+        let button = button::custom(
+            container(panel)
+                .width(Length::Fixed(PANEL_WIDTH))
+                .padding([2, 4]),
+        )
+        .on_press_down(Message::TogglePopup)
+        .class(theme::Button::AppletIcon);
 
         autosize::autosize(
             if let Some(tracker) = self.rectangle_tracker.as_ref() {
@@ -525,12 +533,12 @@ impl cosmic::Application for EplApplet {
         let mut content = Column::new().spacing(10).padding([12, 10]);
 
         content = content.push(self.header_view());
-        content = content.push(self.league_picker_view());
-        content = content.push(self.timezone_picker_view());
-        content = content.push(self.api_key_view(id));
         content = content.push(self.tab_buttons_view());
+        content = content.push(divider::horizontal::default());
 
-        if self.loading {
+        if self.current_tab == Tab::Settings {
+            content = content.push(self.settings_view(id));
+        } else if self.loading {
             content = content.push(
                 container(text::body("Loading data..."))
                     .padding(8)
@@ -547,6 +555,7 @@ impl cosmic::Application for EplApplet {
                 Tab::Standings => self.standings_view(),
                 Tab::Fixtures => self.fixtures_view(),
                 Tab::Results => self.results_view(),
+                Tab::Settings => self.settings_view(id),
             });
         }
 
@@ -867,11 +876,23 @@ impl EplApplet {
             layout = layout.push(scrollable(list).height(Length::Fixed(180.0)));
         }
 
-        layout.push(divider::horizontal::default()).into()
+        layout.into()
+    }
+
+    fn settings_view(&self, window_id: window::Id) -> Element<'_, Message> {
+        column![
+            self.league_picker_view(),
+            divider::horizontal::default(),
+            self.timezone_picker_view(),
+            divider::horizontal::default(),
+            self.api_key_view(window_id),
+        ]
+        .spacing(10)
+        .into()
     }
 
     fn api_key_view(&self, window_id: window::Id) -> Element<'_, Message> {
-        let input = text_input::text_input("football-data.org API key", &self.config.api_key)
+        let mut input = text_input::text_input("football-data.org API key", &self.config.api_key)
             .id(iced::widget::Id::new(API_KEY_INPUT_ID))
             .on_input(Message::ApiKeyChanged)
             .on_focus(Message::ApiKeyFocused)
@@ -879,6 +900,9 @@ impl EplApplet {
             .on_paste(|pasted| Message::ApiKeyPasted(Some(pasted)))
             .on_submit(|_| Message::RefreshNow)
             .padding(8);
+        if !self.show_api_key {
+            input = input.password();
+        }
 
         let context_items = Some(menu::items(
             &HashMap::new(),
@@ -888,15 +912,23 @@ impl EplApplet {
             .window_id(window_id)
             .on_surface_action(Message::Surface);
 
-        let actions = row![button::suggested("Apply & Refresh").on_press(Message::RefreshNow),]
-            .spacing(8);
+        let visibility_button_label = if self.show_api_key {
+            "Hide Key"
+        } else {
+            "Show Key"
+        };
+
+        let actions = row![
+            button::standard(visibility_button_label).on_press(Message::ToggleApiKeyVisibility),
+            button::suggested("Apply & Refresh").on_press(Message::RefreshNow),
+        ]
+        .spacing(8);
 
         column![
             text::caption("API Key"),
             input,
             actions,
             text::caption("Get API key: https://www.football-data.org/client/register"),
-            divider::horizontal::default()
         ]
         .spacing(6)
         .into()
@@ -924,7 +956,14 @@ impl EplApplet {
         }
         .on_press(Message::SwitchTab(Tab::Results));
 
-        row![standings_btn, fixtures_btn, results_btn]
+        let settings_btn = if self.current_tab == Tab::Settings {
+            button::suggested("Settings")
+        } else {
+            button::standard("Settings")
+        }
+        .on_press(Message::SwitchTab(Tab::Settings));
+
+        row![standings_btn, fixtures_btn, results_btn, settings_btn]
             .spacing(8)
             .into()
     }
@@ -1269,7 +1308,11 @@ impl EplApplet {
     }
 
     fn format_match_time(&self, utc: &str) -> String {
-        format_match_time_with_timezone(utc, self.config.timezone_offset_minutes, TimeFormat::Weekday)
+        format_match_time_with_timezone(
+            utc,
+            self.config.timezone_offset_minutes,
+            TimeFormat::Weekday,
+        )
     }
 
     fn competition_name_for_selected(&self) -> String {
@@ -1432,7 +1475,10 @@ fn format_match_time_with_timezone(
         .to_string()
 }
 
-fn build_next_fixture_text_detail(fixture: &Fixture, timezone_offset_minutes: Option<i16>) -> String {
+fn build_next_fixture_text_detail(
+    fixture: &Fixture,
+    timezone_offset_minutes: Option<i16>,
+) -> String {
     let time = format_match_time_with_timezone(
         &fixture.utc_date,
         timezone_offset_minutes,
@@ -1452,7 +1498,10 @@ fn build_next_fixture_text_detail(fixture: &Fixture, timezone_offset_minutes: Op
     }
 }
 
-fn build_panel_fixture_marquee_text(fixture: &Fixture, timezone_offset_minutes: Option<i16>) -> String {
+fn build_panel_fixture_marquee_text(
+    fixture: &Fixture,
+    timezone_offset_minutes: Option<i16>,
+) -> String {
     let detail = build_next_fixture_text_detail(fixture, timezone_offset_minutes);
     if detail.chars().count() <= 90 {
         return detail;
@@ -1505,7 +1554,10 @@ fn build_primary_fixture_text(
     let home = derive_tla(&fixture.home_short_name);
     let away = derive_tla(&fixture.away_short_name);
     let tla = if fixture.matchday > 0 {
-        format!("MD {} {} vs {} • {}", fixture.matchday, home, away, compact_time)
+        format!(
+            "MD {} {} vs {} • {}",
+            fixture.matchday, home, away, compact_time
+        )
     } else {
         format!("{home} vs {away} • {compact_time}")
     };
@@ -1773,7 +1825,10 @@ mod tests {
         assert!(options.contains(&Some(-720)));
         assert!(options.contains(&Some(840)));
 
-        let offsets = options.iter().filter_map(|offset| *offset).collect::<Vec<_>>();
+        let offsets = options
+            .iter()
+            .filter_map(|offset| *offset)
+            .collect::<Vec<_>>();
         assert_eq!(offsets.len(), 53);
         assert_eq!(offsets[0], -720);
         assert_eq!(*offsets.last().expect("non-empty offsets"), 840);

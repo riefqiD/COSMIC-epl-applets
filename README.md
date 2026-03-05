@@ -5,7 +5,7 @@ Native **COSMIC** panel applet for football-data.org leagues with standings, fix
 ## Features
 
 - Multi-league support (`type=LEAGUE` from football-data.org)
-- Tabs: `Standings`, `Fixtures`, `Results`
+- Tabs: `Standings`, `Fixtures`, `Results`, `Settings`
 - Competition and team logos (with fallback placeholders)
 - Fixture-first panel UX:
   - fixed primary text for the nearest fixture
@@ -16,6 +16,7 @@ Native **COSMIC** panel applet for football-data.org leagues with standings, fix
 - API key input with native paste UX:
   - `Ctrl+V` / `Ctrl+Shift+V`
   - right-click context menu `Paste`
+  - hide/show key toggle (masked by default)
 - Time zone override:
   - `System (Local)` or `UTC-12:00` to `UTC+14:00` (30-minute step)
 

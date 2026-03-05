@@ -8,6 +8,7 @@ pub enum Tab {
     Standings,
     Fixtures,
     Results,
+    Settings,
 }
 
 impl Default for Tab {
