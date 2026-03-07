@@ -14,12 +14,11 @@ use cosmic::{
     },
     theme,
     widget::{
-        button, container, divider,
+        Column, Image, Row, button, container, divider,
         icon::{self},
         rectangle_tracker::{RectangleTracker, RectangleUpdate, rectangle_tracker_subscription},
         scrollable, text, text_input,
         tooltip::{Position as TooltipPosition, tooltip},
-        Column, Image, Row,
     },
 };
 
@@ -35,11 +34,12 @@ const DEFAULT_COMPETITION_CODE: &str = "PL";
 const POPUP_WIDTH: f32 = 820.0;
 const POPUP_HEIGHT: f32 = 580.0;
 const PANEL_WIDTH: f32 = 840.0;
-const PANEL_PRIMARY_WIDTH: f32 = 420.0;
-const PANEL_MARQUEE_WIDTH: f32 = 392.0;
+const PANEL_PRIMARY_WIDTH: f32 = 400.0;
+const PANEL_MARQUEE_WIDTH: f32 = 426.0;
 const PANEL_MARQUEE_WIDTH_CHARS: usize = 66;
 const PANEL_MAX_FIXTURES: usize = 5;
 const PICKER_COLUMNS: usize = 6;
+const FAVORITE_PICKER_COLUMNS: usize = 5;
 const PICKER_ICON_SIZE: f32 = 16.0;
 const PICKER_CELL_WIDTH: f32 = 30.0;
 const PICKER_CELL_HEIGHT: f32 = 34.0;
@@ -221,10 +221,10 @@ impl cosmic::Application for EplApplet {
                     return Task::none();
                 };
 
-                let mut popup_settings = self
-                    .core
-                    .applet
-                    .get_popup_settings(main_window, new_id, None, None, None);
+                let mut popup_settings =
+                    self.core
+                        .applet
+                        .get_popup_settings(main_window, new_id, None, None, None);
 
                 let Rectangle {
                     x,
@@ -364,7 +364,8 @@ impl cosmic::Application for EplApplet {
 
                     self.last_refresh_instant = Some(Instant::now());
                     self.config.last_refresh_epoch = Utc::now().timestamp();
-                    self.config.refresh_interval_minutes = self.config.refresh_interval_minutes.max(1);
+                    self.config.refresh_interval_minutes =
+                        self.config.refresh_interval_minutes.max(1);
                     self.config.save(Self::APP_ID);
 
                     return self.queue_logo_downloads();
@@ -419,21 +420,27 @@ impl cosmic::Application for EplApplet {
             .core
             .applet
             .text(primary_text)
-            .width(Length::Fixed(PANEL_PRIMARY_WIDTH));
+            .width(Length::Fixed(PANEL_PRIMARY_WIDTH))
+            .wrapping(iced::widget::text::Wrapping::None);
         let marquee = self
             .core
             .applet
             .text(marquee_text)
-            .width(Length::Fixed(PANEL_MARQUEE_WIDTH));
-        let separator = self.core.applet.text(" | ");
+            .width(Length::Fixed(PANEL_MARQUEE_WIDTH))
+            .wrapping(iced::widget::text::Wrapping::None);
+        let separator = self
+            .core
+            .applet
+            .text("|")
+            .wrapping(iced::widget::text::Wrapping::None);
 
         let panel_row = row![primary, separator, marquee]
-            .spacing(8)
+            .spacing(3)
             .align_y(Alignment::Center);
 
         let panel = container(panel_row)
             .width(Length::Fixed(PANEL_WIDTH))
-            .padding([4, 8]);
+            .padding([2, 4]);
 
         let clickable = button::custom(panel).on_press(Message::TogglePopup);
         self.core.applet.autosize_window(clickable).into()
@@ -504,7 +511,8 @@ impl EplApplet {
             self.loading = false;
             self.clear_loaded_data();
             self.set_panel_status("Set API key in Settings");
-            self.error = Some("API key is missing. Enter your football-data.org API key.".to_string());
+            self.error =
+                Some("API key is missing. Enter your football-data.org API key.".to_string());
             return Task::none();
         }
 
@@ -561,8 +569,9 @@ impl EplApplet {
 
                 match current_tab {
                     Tab::Standings => {
-                        let (competition_from_api, table) =
-                            api.fetch_standings(&api_key, &resolved_competition_code).await?;
+                        let (competition_from_api, table) = api
+                            .fetch_standings(&api_key, &resolved_competition_code)
+                            .await?;
                         competition = competition_from_api;
                         standings = Some(table);
                     }
@@ -571,8 +580,12 @@ impl EplApplet {
                     }
                     Tab::Results => {
                         results = Some(
-                            api.fetch_results(&api_key, &resolved_competition_code, favorite_team_id)
-                                .await?,
+                            api.fetch_results(
+                                &api_key,
+                                &resolved_competition_code,
+                                favorite_team_id,
+                            )
+                            .await?,
                         );
                     }
                     Tab::Settings => {}
@@ -606,7 +619,11 @@ impl EplApplet {
             self.push_logo_url(&mut urls, Some(flag_url));
         }
 
-        for comp in self.leagues_for_selected_nation().into_iter().take(MAX_PICKER_ICONS) {
+        for comp in self
+            .leagues_for_selected_nation()
+            .into_iter()
+            .take(MAX_PICKER_ICONS)
+        {
             self.push_logo_url(&mut urls, comp.emblem_url.as_deref());
             self.push_logo_url(&mut urls, comp.area_flag_url.as_deref());
         }
@@ -634,7 +651,8 @@ impl EplApplet {
             self.push_logo_url(&mut urls, fixture.away_crest_url.as_deref());
         }
 
-        let available_slots = MAX_LOGO_DOWNLOAD_CONCURRENCY.saturating_sub(self.inflight_logos.len());
+        let available_slots =
+            MAX_LOGO_DOWNLOAD_CONCURRENCY.saturating_sub(self.inflight_logos.len());
         if available_slots == 0 {
             return Task::none();
         }
@@ -679,8 +697,12 @@ impl EplApplet {
         } else {
             &self.competition.name
         });
-        let refresh = button::icon(icon::from_name("view-refresh-symbolic").size(16).symbolic(true))
-            .on_press(Message::RefreshNow);
+        let refresh = button::icon(
+            icon::from_name("view-refresh-symbolic")
+                .size(16)
+                .symbolic(true),
+        )
+        .on_press(Message::RefreshNow);
 
         row![
             logo,
@@ -729,7 +751,9 @@ impl EplApplet {
 
     fn standings_view(&self) -> Element<'_, Message> {
         if self.standings.is_empty() {
-            return container(text::body("No standings data available.")).padding(8).into();
+            return container(text::body("No standings data available."))
+                .padding(8)
+                .into();
         }
 
         let mut list = Column::new().spacing(6);
@@ -748,7 +772,11 @@ impl EplApplet {
         );
 
         for row_data in &self.standings {
-            let logo = self.team_logo_view(row_data.crest_url.as_deref(), &row_data.team_short_name, 18.0);
+            let logo = self.team_logo_view(
+                row_data.crest_url.as_deref(),
+                &row_data.team_short_name,
+                18.0,
+            );
             let team_cell = row![logo, text::body(row_data.team_short_name.clone())]
                 .spacing(6)
                 .align_y(Alignment::Center)
@@ -775,7 +803,9 @@ impl EplApplet {
 
     fn fixtures_view(&self) -> Element<'_, Message> {
         if self.fixtures.is_empty() {
-            return container(text::body("No upcoming fixtures found.")).padding(8).into();
+            return container(text::body("No upcoming fixtures found."))
+                .padding(8)
+                .into();
         }
 
         let mut fixtures_col = Column::new().spacing(8);
@@ -814,7 +844,12 @@ impl EplApplet {
         let favorite_text = self
             .config
             .favorite_team_id
-            .and_then(|id| self.teams.iter().find(|t| t.id == id).map(|t| t.short_name.clone()))
+            .and_then(|id| {
+                self.teams
+                    .iter()
+                    .find(|t| t.id == id)
+                    .map(|t| t.short_name.clone())
+            })
             .unwrap_or_else(|| "All Teams".to_string());
 
         let input = text_input::text_input("football-data.org API key", &self.api_key_input)
@@ -1065,7 +1100,7 @@ impl EplApplet {
             );
             row_widget = row_widget.push(button);
             count_in_row += 1;
-            if count_in_row == PICKER_COLUMNS {
+            if count_in_row == FAVORITE_PICKER_COLUMNS {
                 grid = grid.push(row_widget);
                 row_widget = Row::new().spacing(6);
                 count_in_row = 0;
@@ -1076,7 +1111,18 @@ impl EplApplet {
             grid = grid.push(row_widget);
         }
 
-        scrollable(grid).height(Length::Fixed(190.0)).into()
+        let total_items = self.teams.len() + 1;
+        let total_rows = (total_items + FAVORITE_PICKER_COLUMNS - 1) / FAVORITE_PICKER_COLUMNS;
+        let visible_rows = total_rows.clamp(1, 3);
+        let grid_height = (visible_rows as f32 * PICKER_CELL_HEIGHT)
+            + ((visible_rows.saturating_sub(1)) as f32 * 6.0)
+            + 8.0;
+
+        let padded_grid = container(grid).padding([0, 8, 0, 0]);
+        scrollable(padded_grid)
+            .height(Length::Fixed(grid_height))
+            .width(Length::Fill)
+            .into()
     }
 
     fn icon_choice_button<'a>(
@@ -1100,7 +1146,12 @@ impl EplApplet {
         )
         .on_press(on_press);
 
-        tooltip(btn, text::caption(tooltip_label.to_string()), TooltipPosition::Top).into()
+        tooltip(
+            btn,
+            text::caption(tooltip_label.to_string()),
+            TooltipPosition::Top,
+        )
+        .into()
     }
 
     fn competition_logo_view(&self, size: f32) -> Element<'_, Message> {
@@ -1119,7 +1170,12 @@ impl EplApplet {
             .into()
     }
 
-    fn team_logo_view(&self, crest_url: Option<&str>, team_name: &str, size: f32) -> Element<'_, Message> {
+    fn team_logo_view(
+        &self,
+        crest_url: Option<&str>,
+        team_name: &str,
+        size: f32,
+    ) -> Element<'_, Message> {
         if let Some(url) = crest_url
             && let Some(handle) = self.logo_cache.get_logo_cached(url)
         {
@@ -1193,7 +1249,11 @@ impl EplApplet {
 
     fn format_match_time(&self, utc: &str) -> String {
         DateTime::parse_from_rfc3339(utc)
-            .map(|dt| dt.with_timezone(&Local).format("%a, %d %b %H:%M").to_string())
+            .map(|dt| {
+                dt.with_timezone(&Local)
+                    .format("%a, %d %b %H:%M")
+                    .to_string()
+            })
             .unwrap_or_else(|_| utc.to_string())
     }
 
@@ -1398,7 +1458,9 @@ fn resolve_selection(
         resolved_nation = Some("Other".to_string());
     }
 
-    let nation = resolved_nation.clone().unwrap_or_else(|| "Other".to_string());
+    let nation = resolved_nation
+        .clone()
+        .unwrap_or_else(|| "Other".to_string());
 
     let resolved_code = if competitions
         .iter()
@@ -1427,9 +1489,13 @@ fn team_initials(name: &str) -> String {
     let first = parts.next().unwrap_or('?');
     let second = parts.next().unwrap_or(' ');
 
-    format!("{}{}", first.to_ascii_uppercase(), second.to_ascii_uppercase())
-        .trim()
-        .to_string()
+    format!(
+        "{}{}",
+        first.to_ascii_uppercase(),
+        second.to_ascii_uppercase()
+    )
+    .trim()
+    .to_string()
 }
 
 #[cfg(test)]
@@ -1468,7 +1534,8 @@ mod tests {
             },
         ];
 
-        let (nation, code) = resolve_selection(&comps, Some("England".to_string()), "PL".to_string());
+        let (nation, code) =
+            resolve_selection(&comps, Some("England".to_string()), "PL".to_string());
         assert_eq!(nation.as_deref(), Some("England"));
         assert_eq!(code, "PL");
     }
