@@ -39,7 +39,8 @@ const PANEL_MARQUEE_WIDTH: f32 = 440.0;
 const PANEL_MARQUEE_WIDTH_CHARS: usize = 66;
 const PANEL_MAX_FIXTURES: usize = 5;
 const PICKER_COLUMNS: usize = 6;
-const FAVORITE_PICKER_COLUMNS: usize = 5;
+const FAVORITE_PICKER_COLUMNS: usize = 10;
+const FAVORITE_PICKER_GAP: f32 = 4.0;
 const PICKER_ICON_SIZE: f32 = 16.0;
 const PICKER_CELL_WIDTH: f32 = 24.0;
 const PICKER_CELL_HEIGHT: f32 = 24.0;
@@ -1069,8 +1070,8 @@ impl EplApplet {
     }
 
     fn favorite_team_icon_grid(&self) -> Element<'_, Message> {
-        let mut grid = Column::new().spacing(6);
-        let mut row_widget = Row::new().spacing(6);
+        let mut grid = Column::new().spacing(FAVORITE_PICKER_GAP);
+        let mut row_widget = Row::new().spacing(FAVORITE_PICKER_GAP);
         let mut count_in_row = 0usize;
 
         let all_teams_icon = icon::from_name("view-grid-symbolic")
@@ -1102,7 +1103,7 @@ impl EplApplet {
             count_in_row += 1;
             if count_in_row == FAVORITE_PICKER_COLUMNS {
                 grid = grid.push(row_widget);
-                row_widget = Row::new().spacing(6);
+                row_widget = Row::new().spacing(FAVORITE_PICKER_GAP);
                 count_in_row = 0;
             }
         }
@@ -1115,7 +1116,7 @@ impl EplApplet {
         let total_rows = (total_items + FAVORITE_PICKER_COLUMNS - 1) / FAVORITE_PICKER_COLUMNS;
         let visible_rows = total_rows.clamp(1, 3);
         let grid_height = (visible_rows as f32 * PICKER_CELL_HEIGHT)
-            + ((visible_rows.saturating_sub(1)) as f32 * 6.0)
+            + ((visible_rows.saturating_sub(1)) as f32 * FAVORITE_PICKER_GAP)
             + 8.0;
 
         let padded_grid = container(grid).padding([0, 8, 0, 0]);
