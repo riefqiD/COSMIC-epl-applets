@@ -1,0 +1,41 @@
+{
+  "id": "com.qay.CosmicEplApplet",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "25.08",
+  "sdk": "org.freedesktop.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "cosmic-applet-epl",
+  "finish-args": [
+    "--socket=wayland",
+    "--share=network",
+    "--filesystem=xdg-config/cosmic:rw",
+    "--talk-name=com.system76.CosmicSettingsDaemon"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/cosmic-applet-epl/cargo"
+    }
+  },
+  "modules": [
+    {
+      "name": "cosmic-applet-epl",
+      "buildsystem": "simple",
+      "build-commands": [
+        "cargo build --release --verbose",
+        "install -Dm0755 ./target/release/cosmic-applet-epl /app/bin/cosmic-applet-epl",
+        "install -Dm0644 ./res/com.qay.CosmicEplApplet.desktop /app/share/applications/com.qay.CosmicEplApplet.desktop",
+        "install -Dm0644 ./res/icons/apps/com.qay.CosmicEplApplet.svg /app/share/icons/hicolor/scalable/apps/com.qay.CosmicEplApplet.svg",
+        "install -Dm0644 ./res/icons/apps/com.qay.CosmicEplApplet-symbolic.svg /app/share/icons/hicolor/symbolic/apps/com.qay.CosmicEplApplet-symbolic.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "./"
+        }
+      ]
+    }
+  ]
+}
