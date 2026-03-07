@@ -34,8 +34,8 @@ const DEFAULT_COMPETITION_CODE: &str = "PL";
 const POPUP_WIDTH: f32 = 820.0;
 const POPUP_HEIGHT: f32 = 580.0;
 const PANEL_WIDTH: f32 = 840.0;
-const PANEL_PRIMARY_WIDTH: f32 = 400.0;
-const PANEL_MARQUEE_WIDTH: f32 = 426.0;
+const PANEL_PRIMARY_WIDTH: f32 = 360.0;
+const PANEL_MARQUEE_WIDTH: f32 = 440.0;
 const PANEL_MARQUEE_WIDTH_CHARS: usize = 66;
 const PANEL_MAX_FIXTURES: usize = 5;
 const PICKER_COLUMNS: usize = 6;
@@ -435,12 +435,12 @@ impl cosmic::Application for EplApplet {
             .wrapping(iced::widget::text::Wrapping::None);
 
         let panel_row = row![primary, separator, marquee]
-            .spacing(3)
+            .spacing(2)
             .align_y(Alignment::Center);
 
         let panel = container(panel_row)
             .width(Length::Fixed(PANEL_WIDTH))
-            .padding([2, 4]);
+            .padding([2, 24, 2, 2]);
 
         let clickable = button::custom(panel).on_press(Message::TogglePopup);
         self.core.applet.autosize_window(clickable).into()
