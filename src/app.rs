@@ -39,8 +39,11 @@ const PANEL_MARQUEE_WIDTH: f32 = 440.0;
 const PANEL_MARQUEE_WIDTH_CHARS: usize = 66;
 const PANEL_MAX_FIXTURES: usize = 5;
 const PICKER_COLUMNS: usize = 6;
-const FAVORITE_PICKER_COLUMNS: usize = 10;
-const FAVORITE_PICKER_GAP: f32 = 4.0;
+const FAVORITE_PICKER_COLUMNS: usize = 9;
+const FAVORITE_PICKER_GAP: f32 = 3.0;
+const FAVORITE_PICKER_ICON_SIZE: f32 = 21.0;
+const FAVORITE_PICKER_CELL_WIDTH: f32 = 31.0;
+const FAVORITE_PICKER_CELL_HEIGHT: f32 = 31.0;
 const PICKER_ICON_SIZE: f32 = 16.0;
 const PICKER_CELL_WIDTH: f32 = 24.0;
 const PICKER_CELL_HEIGHT: f32 = 24.0;
@@ -1075,10 +1078,10 @@ impl EplApplet {
         let mut count_in_row = 0usize;
 
         let all_teams_icon = icon::from_name("view-grid-symbolic")
-            .size(PICKER_ICON_SIZE as u16)
+            .size(FAVORITE_PICKER_ICON_SIZE as u16)
             .symbolic(true)
             .into();
-        row_widget = row_widget.push(self.icon_choice_button(
+        row_widget = row_widget.push(self.favorite_icon_choice_button(
             all_teams_icon,
             "All Teams",
             Message::SelectFavoriteTeam(None),
@@ -1091,9 +1094,9 @@ impl EplApplet {
             let icon = self.team_logo_view(
                 team.crest_url.as_deref(),
                 &team.short_name,
-                PICKER_ICON_SIZE,
+                FAVORITE_PICKER_ICON_SIZE,
             );
-            let button = self.icon_choice_button(
+            let button = self.favorite_icon_choice_button(
                 icon,
                 &team.short_name,
                 Message::SelectFavoriteTeam(Some(team.id)),
@@ -1115,7 +1118,7 @@ impl EplApplet {
         let total_items = self.teams.len() + 1;
         let total_rows = (total_items + FAVORITE_PICKER_COLUMNS - 1) / FAVORITE_PICKER_COLUMNS;
         let visible_rows = total_rows.clamp(1, 3);
-        let grid_height = (visible_rows as f32 * PICKER_CELL_HEIGHT)
+        let grid_height = (visible_rows as f32 * FAVORITE_PICKER_CELL_HEIGHT)
             + ((visible_rows.saturating_sub(1)) as f32 * FAVORITE_PICKER_GAP)
             + 8.0;
 
@@ -1124,6 +1127,40 @@ impl EplApplet {
             .height(Length::Fixed(grid_height))
             .width(Length::Fill)
             .into()
+    }
+
+    fn favorite_icon_choice_button<'a>(
+        &self,
+        icon_view: Element<'a, Message>,
+        tooltip_label: &str,
+        on_press: Message,
+        selected: bool,
+    ) -> Element<'a, Message> {
+        let frame_class = if selected {
+            theme::Container::Primary
+        } else {
+            theme::Container::List
+        };
+
+        let icon_frame = container(icon_view)
+            .padding(2)
+            .class(frame_class)
+            .width(Length::Fixed(FAVORITE_PICKER_CELL_WIDTH))
+            .height(Length::Fixed(FAVORITE_PICKER_CELL_HEIGHT))
+            .center_x(Length::Fill)
+            .center_y(Length::Fill);
+
+        let btn = button::custom(icon_frame)
+            .class(theme::Button::Transparent)
+            .padding(0)
+            .on_press(on_press);
+
+        tooltip(
+            btn,
+            text::caption(tooltip_label.to_string()),
+            TooltipPosition::Top,
+        )
+        .into()
     }
 
     fn icon_choice_button<'a>(
