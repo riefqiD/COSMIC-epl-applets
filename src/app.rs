@@ -39,6 +39,10 @@ const PANEL_PRIMARY_WIDTH: f32 = 420.0;
 const PANEL_MARQUEE_WIDTH: f32 = 392.0;
 const PANEL_MARQUEE_WIDTH_CHARS: usize = 66;
 const PANEL_MAX_FIXTURES: usize = 5;
+const PICKER_COLUMNS: usize = 6;
+const PICKER_ICON_SIZE: f32 = 16.0;
+const PICKER_CELL_WIDTH: f32 = 30.0;
+const PICKER_CELL_HEIGHT: f32 = 34.0;
 const MAX_VISIBLE_ROWS: usize = 12;
 const MAX_PICKER_ICONS: usize = 30;
 const MAX_LOGO_DOWNLOAD_CONCURRENCY: usize = 2;
@@ -397,10 +401,33 @@ impl cosmic::Application for EplApplet {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let primary = text::body(self.panel_primary_fixture_text.clone()).width(Length::Fixed(PANEL_PRIMARY_WIDTH));
-        let marquee = text::body(self.panel_marquee_window_text()).width(Length::Fixed(PANEL_MARQUEE_WIDTH));
+        let primary_text = if self.panel_primary_fixture_text.is_empty() {
+            "No upcoming fixtures".to_string()
+        } else {
+            self.panel_primary_fixture_text.clone()
+        };
+        let marquee_text = {
+            let text = self.panel_marquee_window_text();
+            if text.is_empty() {
+                " ".to_string()
+            } else {
+                text
+            }
+        };
 
-        let panel_row = row![primary, text::body(" | "), marquee]
+        let primary = self
+            .core
+            .applet
+            .text(primary_text)
+            .width(Length::Fixed(PANEL_PRIMARY_WIDTH));
+        let marquee = self
+            .core
+            .applet
+            .text(marquee_text)
+            .width(Length::Fixed(PANEL_MARQUEE_WIDTH));
+        let separator = self.core.applet.text(" | ");
+
+        let panel_row = row![primary, separator, marquee]
             .spacing(8)
             .align_y(Alignment::Center);
 
@@ -408,7 +435,8 @@ impl cosmic::Application for EplApplet {
             .width(Length::Fixed(PANEL_WIDTH))
             .padding([4, 8]);
 
-        button::custom(panel).on_press(Message::TogglePopup).into()
+        let clickable = button::custom(panel).on_press(Message::TogglePopup);
+        self.core.applet.autosize_window(clickable).into()
     }
 
     fn view_window(&self, _id: window::Id) -> Element<'_, Message> {
@@ -951,7 +979,7 @@ impl EplApplet {
 
         for nation in nations.into_iter().take(MAX_PICKER_ICONS) {
             let selected = self.config.selected_nation_name.as_deref() == Some(nation.as_str());
-            let icon = self.nation_flag_view(&nation, 20.0);
+            let icon = self.nation_flag_view(&nation, PICKER_ICON_SIZE);
             let button = self.icon_choice_button(
                 icon,
                 &nation,
@@ -960,7 +988,7 @@ impl EplApplet {
             );
             row_widget = row_widget.push(button);
             count_in_row += 1;
-            if count_in_row == 10 {
+            if count_in_row == PICKER_COLUMNS {
                 grid = grid.push(row_widget);
                 row_widget = Row::new().spacing(6);
                 count_in_row = 0;
@@ -982,7 +1010,7 @@ impl EplApplet {
 
         for league in leagues.into_iter().take(MAX_PICKER_ICONS) {
             let selected = self.config.selected_competition_code == league.code;
-            let icon = self.league_logo_view(league, 20.0);
+            let icon = self.league_logo_view(league, PICKER_ICON_SIZE);
             let button = self.icon_choice_button(
                 icon,
                 &format!("{} ({})", league.name, league.code),
@@ -991,7 +1019,7 @@ impl EplApplet {
             );
             row_widget = row_widget.push(button);
             count_in_row += 1;
-            if count_in_row == 10 {
+            if count_in_row == PICKER_COLUMNS {
                 grid = grid.push(row_widget);
                 row_widget = Row::new().spacing(6);
                 count_in_row = 0;
@@ -1011,7 +1039,7 @@ impl EplApplet {
         let mut count_in_row = 0usize;
 
         let all_teams_icon = icon::from_name("view-grid-symbolic")
-            .size(18)
+            .size(PICKER_ICON_SIZE as u16)
             .symbolic(true)
             .into();
         row_widget = row_widget.push(self.icon_choice_button(
@@ -1022,9 +1050,13 @@ impl EplApplet {
         ));
         count_in_row += 1;
 
-        for team in self.teams.iter().take(MAX_PICKER_ICONS) {
+        for team in &self.teams {
             let selected = self.config.favorite_team_id == Some(team.id);
-            let icon = self.team_logo_view(team.crest_url.as_deref(), &team.short_name, 20.0);
+            let icon = self.team_logo_view(
+                team.crest_url.as_deref(),
+                &team.short_name,
+                PICKER_ICON_SIZE,
+            );
             let button = self.icon_choice_button(
                 icon,
                 &team.short_name,
@@ -1033,7 +1065,7 @@ impl EplApplet {
             );
             row_widget = row_widget.push(button);
             count_in_row += 1;
-            if count_in_row == 10 {
+            if count_in_row == PICKER_COLUMNS {
                 grid = grid.push(row_widget);
                 row_widget = Row::new().spacing(6);
                 count_in_row = 0;
@@ -1044,7 +1076,7 @@ impl EplApplet {
             grid = grid.push(row_widget);
         }
 
-        scrollable(grid).height(Length::Fixed(140.0)).into()
+        scrollable(grid).height(Length::Fixed(190.0)).into()
     }
 
     fn icon_choice_button<'a>(
@@ -1063,8 +1095,8 @@ impl EplApplet {
             container(content)
                 .padding(4)
                 .class(theme::Container::List)
-                .width(Length::Fixed(34.0))
-                .height(Length::Fixed(38.0)),
+                .width(Length::Fixed(PICKER_CELL_WIDTH))
+                .height(Length::Fixed(PICKER_CELL_HEIGHT)),
         )
         .on_press(on_press);
 
@@ -1452,5 +1484,16 @@ mod tests {
 
         assert!(app.panel_primary_fixture_text.contains("A"));
         assert!(!app.panel_marquee_source.is_empty());
+    }
+
+    #[test]
+    fn panel_marquee_window_text_is_not_empty_when_source_exists() {
+        let mut app = EplApplet::default();
+        app.panel_marquee_source =
+            "PL Team A vs Team B • Tue, 12 Mar 19:00   •   PL Team C vs Team D • Wed, 13 Mar 19:00"
+                .to_string();
+        app.panel_marquee_index = 5;
+
+        assert!(!app.panel_marquee_window_text().is_empty());
     }
 }
