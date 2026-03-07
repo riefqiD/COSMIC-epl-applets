@@ -41,8 +41,8 @@ const PANEL_MAX_FIXTURES: usize = 5;
 const PICKER_COLUMNS: usize = 6;
 const FAVORITE_PICKER_COLUMNS: usize = 5;
 const PICKER_ICON_SIZE: f32 = 16.0;
-const PICKER_CELL_WIDTH: f32 = 30.0;
-const PICKER_CELL_HEIGHT: f32 = 34.0;
+const PICKER_CELL_WIDTH: f32 = 24.0;
+const PICKER_CELL_HEIGHT: f32 = 24.0;
 const MAX_VISIBLE_ROWS: usize = 12;
 const MAX_PICKER_ICONS: usize = 30;
 const MAX_LOGO_DOWNLOAD_CONCURRENCY: usize = 2;
@@ -1132,19 +1132,24 @@ impl EplApplet {
         on_press: Message,
         selected: bool,
     ) -> Element<'a, Message> {
-        let marker = if selected { "●" } else { " " };
-        let content = column![icon_view, text::caption(marker)]
-            .spacing(2)
-            .align_x(Alignment::Center);
+        let frame_class = if selected {
+            theme::Container::Primary
+        } else {
+            theme::Container::List
+        };
 
-        let btn = button::custom(
-            container(content)
-                .padding(4)
-                .class(theme::Container::List)
-                .width(Length::Fixed(PICKER_CELL_WIDTH))
-                .height(Length::Fixed(PICKER_CELL_HEIGHT)),
-        )
-        .on_press(on_press);
+        let icon_frame = container(icon_view)
+            .padding(2)
+            .class(frame_class)
+            .width(Length::Fixed(PICKER_CELL_WIDTH))
+            .height(Length::Fixed(PICKER_CELL_HEIGHT))
+            .center_x(Length::Fill)
+            .center_y(Length::Fill);
+
+        let btn = button::custom(icon_frame)
+            .class(theme::Button::Transparent)
+            .padding(0)
+            .on_press(on_press);
 
         tooltip(
             btn,
